@@ -2,7 +2,7 @@
 title: Writing documentation
 description: How ankka-surface's documentation is built with ankka's docs tool, where a page goes, where its samples come from, and how the skill is rendered.
 kind: contributing
-related: [reference/glossary.md]
+related: [reference/glossary.md, contributing/releasing.md]
 ---
 
 # Writing documentation

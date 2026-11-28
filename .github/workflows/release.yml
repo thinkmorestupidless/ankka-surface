@@ -1,0 +1,295 @@
+name: release
+
+# A tag is a release, and only a tag publishes anything. `v0.1.0` publishes four things:
+#
+#   release-page   the tag's GitHub release, with generated notes
+#   library        the Scala module to Maven Central, signed: com.thinkmorestupidless:ankka-surface_3
+#   device         the device package to npm: ankka-surface
+#   marketplace    the documentation as a Claude Code plugin, to thinkmorestupidless/ankka-marketplace
+#
+# The documentation site is not here: docs.yml publishes it.
+#
+# A tag with a hyphen (v0.2.0-rc.1) is a pre-release: it gets the release page, marked as one, and
+# nothing else. Nothing reaches a registry, because nothing on Maven Central or npm can be replaced.
+#
+# What has to exist outside this repository, once (docs/contributing/releasing.md):
+#   PGP_SECRET, PGP_PASSPHRASE, SONATYPE_USERNAME, SONATYPE_PASSWORD
+#       repository secrets, the same four ankka's release uses; the namespace
+#       com.thinkmorestupidless is already claimed on the Central Portal
+#   MARKETPLACE_REPO_TOKEN
+#       a repository secret: a token with contents:write on ankka-marketplace
+#   the package ankka-surface on npm, with this workflow as its trusted publisher
+#       npm attaches a trusted publisher only to a package that exists, so the first version is
+#       published by hand, once, after that tag's `library` job is green
+#
+# The version is the tag's and comes from git, never from a file: sbt-dynver reads it, the device
+# package and the plugin say 0.0.0 in the tree and are given the version in the job's own checkout.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release-page:
+    # A re-run finds the release and leaves it.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME exists"
+          else
+            prerelease=()
+            [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease=(--prerelease)
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "ankka-surface $version" --generate-notes "${prerelease[@]}"
+          fi
+
+  library:
+    # The one Scala module to Maven Central through the Sonatype Central Portal, signed. The root
+    # project carries `publish / skip`.
+    #
+    # Upload, and stop, as ankka's release does: ci-release stops at `sonaBundle` and the step after
+    # it uploads the zip through the portal's own API with publishingType=AUTOMATIC, which answers
+    # with the deployment id at once. The portal validates and publishes on its own; nothing here
+    # waits for the sync to repo1, which is minutes on a good day.
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # dynver needs the tags
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: sbt
+      - uses: sbt/setup-sbt@v1
+      - name: The version is the tag's, from a clean tree, or nothing is published
+        run: |
+          set -euo pipefail
+          git update-index -q --refresh
+          git diff-index --quiet HEAD -- || { echo "::error::working tree is dirty; dynver would build a -SNAPSHOT, not a release"; git status --porcelain; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          # sbt ends its output with a terminal escape and no newline, even to a pipe, so the last
+          # line is not the version: the escapes are taken out and the line shaped like a version is
+          # the one read.
+          built="$(sbt -batch -error -Dsbt.log.noformat=true -Dsbt.supershell=false 'print surface/version' </dev/null \
+            | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' | tail -1 | tr -d '[:space:]' || true)"
+          [ "$built" = "$version" ] || { echo "::error::the build's version is '$built', not the tag's '$version'"; exit 1; }
+      # A version on Central cannot be replaced, and the portal refuses one it already holds. A
+      # re-run of the tag therefore asks repo1 first and uploads nothing a second time.
+      - name: Is this version already on Maven Central?
+        id: central
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          url="https://repo1.maven.org/maven2/com/thinkmorestupidless/ankka-surface_3/$version/ankka-surface_3-$version.pom"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+          echo "$url -> $code"
+          if [ "$code" = "200" ]; then
+            echo "::notice::$version is already on Maven Central; not uploading it again"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      # What is about to become permanent is tested here, not only on the pull request that led to
+      # the tag. The HTTP suite starts a throwaway Postgres; Docker is on the runner.
+      - run: sbt test
+        if: steps.central.outputs.published != 'true'
+      - run: sbt ci-release
+        if: steps.central.outputs.published != 'true'
+        env:
+          PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+          PGP_SECRET: ${{ secrets.PGP_SECRET }}
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          # ci-release imports the key, runs publishSigned into the local staging directory, and
+          # then the command named here. `sonaBundle` zips that directory and stops.
+          CI_SONATYPE_RELEASE: sonaBundle
+      - name: Upload the bundle to the Central Portal, to be published automatically
+        if: steps.central.outputs.published != 'true'
+        env:
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$SONATYPE_USERNAME" ] && [ -n "$SONATYPE_PASSWORD" ] || { echo "::error::the secrets SONATYPE_USERNAME and SONATYPE_PASSWORD are not set"; exit 1; }
+          bundle=$(find . -path '*/sona-bundle/bundle.zip' -type f | head -1)
+          if [ -z "$bundle" ]; then echo "::error::sonaBundle wrote no bundle.zip"; find . -name '*.zip' -path '*target*' | head; exit 1; fi
+          echo "bundle: $bundle ($(du -h "$bundle" | cut -f1))"
+          # The one module and nothing else: a second would be a name on Central for good.
+          modules="$(unzip -Z1 "$bundle" | grep '\.pom$' | sed 's|.*/\([a-z-]*\)_3-[^/]*\.pom$|\1|' | sort | tr '\n' ' ')"
+          [ "$modules" = "ankka-surface " ] || { echo "::error::the bundle holds '$modules'"; unzip -Z1 "$bundle"; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          token=$(printf '%s:%s' "$SONATYPE_USERNAME" "$SONATYPE_PASSWORD" | base64 | tr -d '\n')
+          # AUTOMATIC: validated, then published, by the portal. The answer is the deployment id;
+          # anything but a 201 is the failure, with the portal's own message.
+          code=$(curl -sS -o upload.out -w '%{http_code}' \
+            -H "Authorization: Bearer $token" \
+            -F "bundle=@$bundle" \
+            "https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC&name=ankka-surface-$version" || true)
+          echo "portal answered $code: $(cat upload.out)"
+          [ "$code" = "201" ] || exit 1
+          deployment=$(cat upload.out)
+          echo "::notice::$version uploaded as deployment $deployment; the portal publishes it and repo1 follows in minutes to an hour"
+          # A 201 is the upload, not the release: the portal validates afterwards, and a failure
+          # there is otherwise visible only on https://central.sonatype.com/publishing/deployments.
+          # One look, not a wait, for the log.
+          sleep 20
+          curl -sS -o status.out -w '%{http_code}\n' -H "Authorization: Bearer $token" -X POST \
+            "https://central.sonatype.com/api/v1/publisher/status?id=$deployment" || true
+          cat status.out; echo
+          if grep -q '"deploymentState" *: *"FAILED"' status.out; then
+            echo "::error::the portal rejected deployment $deployment; its errors are above"
+            exit 1
+          fi
+
+  device:
+    # The device package to npm, as `ankka-surface`. The version is `version` in
+    # device/package.json: 0.0.0 in the tree, written here from the tag.
+    #
+    # No token: npm trusts this workflow directly (trusted publishing, OIDC). npm cannot create a
+    # package this way, so the first version is published by hand, once, and the trusted publisher
+    # attached afterwards: owner `thinkmorestupidless`, repository `ankka-surface`, workflow
+    # `release.yml`, environment `npm`, with `npm publish` allowed. Node 24 because trusted
+    # publishing needs npm 11.5.1 or later.
+    #
+    # It waits for the library: the two halves speak one contract, and a release whose Scala half
+    # never reached Maven Central should not exist on npm either. A version can never be uploaded
+    # to npm twice, so the smoke test is the last point at which a release can be withdrawn, and the
+    # `npm view` guard lets a re-run of the tag finish what a cancelled run left.
+    needs: library
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/ankka-surface
+    permissions:
+      contents: read
+      id-token: write   # the OIDC token npm verifies
+    defaults:
+      run:
+        working-directory: device
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Write the version, test, build, pack
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          npm version "$version" --no-git-tag-version
+          grep -q "\"version\": \"$version\"" package.json
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+          mkdir -p dist-pack && npm pack --pack-destination dist-pack
+          ls -l dist-pack
+          test -f "dist-pack/ankka-surface-$version.tgz" || { echo "::error::the tarball is not versioned as the tag"; exit 1; }
+      - name: The tarball installs on its own and is the release it claims to be
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # An empty project with only the tarball: no checkout on the path, so a file the tarball
+          # does not carry fails here and not on a consumer's first `npm install ankka-surface`.
+          mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke" && npm init -y >/dev/null
+          npm install "$GITHUB_WORKSPACE/device/dist-pack/ankka-surface-$version.tgz" --no-save --ignore-scripts
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            import { SurfaceModel, SurfaceError, applyMove, eventData } from 'ankka-surface';
+            const installed = JSON.parse(readFileSync('node_modules/ankka-surface/package.json', 'utf8')).version;
+            if (installed !== '$version') { console.error('the installed version is', installed); process.exit(1) }
+            for (const [name, value] of Object.entries({ SurfaceModel, SurfaceError, applyMove, eventData }))
+              if (typeof value !== 'function') { console.error(name, 'is', typeof value); process.exit(1) }
+            console.log('ankka-surface', installed)"
+      - name: Publish, unless this version is already on npm
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if npm view "ankka-surface@$version" version >/dev/null 2>&1; then
+            echo "ankka-surface@$version is already on npm; nothing to publish"
+            exit 0
+          fi
+          # `./`, not a bare relative path: npm reads `dist-pack/x.tgz` as the GitHub shorthand
+          # `owner/repo`. A spec is a file only when it starts with `./`, `../`, `/` or `~/`.
+          npm publish "./dist-pack/ankka-surface-$version.tgz" --access public
+
+  marketplace:
+    # The Claude Code marketplace is thinkmorestupidless/ankka-marketplace, one plugin per project.
+    # This job clones it, replaces `plugins/ankka-surface/` with the rendered plugin, writes this
+    # project's entry into the manifest's `plugins` list without touching the others, and pushes an
+    # ordinary commit, never a force push, which would erase the other projects' plugins. The
+    # manifest's name, owner and description, and the README, are ankka's, published by ankka's own
+    # release.
+    #
+    # Needs `MARKETPLACE_REPO_TOKEN`: a token with contents:write on ankka-marketplace, because the
+    # workflow's own token has no access to another repository.
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # With credentials persisted, git would use the workflow's own token for every github.com
+          # URL and the push below would authenticate as github-actions[bot] and be refused.
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          python-version: "3.12"
+      # The committed plugin must be the one the pages render to: a stale plugin is a failed
+      # release, not a stale marketplace.
+      - run: uv run --project tools/docs docs check
+      - env:
+          MARKETPLACE_REPO_TOKEN: ${{ secrets.MARKETPLACE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$MARKETPLACE_REPO_TOKEN" ] || { echo "::error::the secret MARKETPLACE_REPO_TOKEN is not set: a token with contents:write on thinkmorestupidless/ankka-marketplace"; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          remote="https://x-access-token:${MARKETPLACE_REPO_TOKEN}@github.com/thinkmorestupidless/ankka-marketplace.git"
+          # The plugin's version is the release whose documentation it carries: 0.0.0 in the tree,
+          # written here, so no tracked file is rewritten by the build.
+          sed -i "s/\"version\": \"0.0.0\"/\"version\": \"$version\"/" marketplace/plugins/ankka-surface/.claude-plugin/plugin.json
+          grep -n "\"version\": \"$version\"" marketplace/plugins/ankka-surface/.claude-plugin/plugin.json
+          git clone --depth 1 "$remote" "$RUNNER_TEMP/marketplace"
+          cd "$RUNNER_TEMP/marketplace"
+          git config user.name "ankka-surface release"
+          git config user.email "release@ankka-surface.invalid"
+          rm -rf plugins/ankka-surface
+          mkdir -p plugins
+          cp -R "$GITHUB_WORKSPACE/marketplace/plugins/ankka-surface" plugins/ankka-surface
+          # The entry is the plugin's own manifest, as the marketplace lists it; every other entry is
+          # another project's and is kept as found. The list is sorted so the file is the same
+          # whichever project released last.
+          entry="$(jq -c '{name, source: ("./plugins/" + .name), description, version}' plugins/ankka-surface/.claude-plugin/plugin.json)"
+          jq --argjson entry "$entry" \
+            '.plugins = ([.plugins[] | select(.name != $entry.name)] + [$entry] | sort_by(.name))' \
+            .claude-plugin/marketplace.json > "$RUNNER_TEMP/manifest.json"
+          mv "$RUNNER_TEMP/manifest.json" .claude-plugin/marketplace.json
+          jq . .claude-plugin/marketplace.json
+          git add -A
+          # A re-run of the tag finds the marketplace already holding this version: nothing to
+          # commit, and that is success.
+          if git diff --cached --quiet; then
+            echo "the marketplace already holds ankka-surface $version"
+          else
+            git commit -m "ankka-surface $version"
+            # Another project's release may have pushed since the clone; rebase onto it and try again.
+            for attempt in 1 2 3; do
+              git push "$remote" HEAD:main && break
+              [ "$attempt" = 3 ] && exit 1
+              git pull --rebase "$remote" main
+            done
+          fi
+          git tag -f "ankka-surface-${GITHUB_REF_NAME}"
+          git push --force "$remote" "ankka-surface-${GITHUB_REF_NAME}"

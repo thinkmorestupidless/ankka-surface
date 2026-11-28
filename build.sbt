@@ -22,6 +22,20 @@ ThisBuild / developers := List(
   )
 )
 
+// There is no `ThisBuild / version`, and there must never be one: the version is sbt-dynver's, from
+// the nearest `v*` tag (a commit past it or a dirty tree is a -SNAPSHOT). Setting it anywhere
+// silently overrides the tag, which is the one thing a release must not do.
+
+// The local proof of the release path: `-Dsurface.release.local=<dir>` points `publish` at a
+// Maven-layout directory in place of the Central Portal, so the published module, its sources,
+// documentation and POM can be looked at before anything is public.
+ThisBuild / publishTo := sys.props
+  .get("surface.release.local")
+  .map(dir =>
+    Resolver.file("local-release", file(dir))(Patterns(true, Resolver.mavenStyleBasePattern))
+  )
+  .orElse((ThisBuild / publishTo).value)
+
 // Tests are serialised: the integration suites share one Postgres and contend when they overlap.
 Global / concurrentRestrictions += Tags.limit(Tags.Test, 1)
 
@@ -42,6 +56,7 @@ lazy val surface = project
   .settings(commonSettings)
   .settings(
     name := "ankka-surface",
+    description := "A surface: what a person last asked for, held as an ankka entity, rendered by any device and steered from any of them.",
     libraryDependencies ++= Seq(
       ankkaSdk,
       ankkaRuntime,

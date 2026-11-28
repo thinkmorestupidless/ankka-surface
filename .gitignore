@@ -7,3 +7,4 @@ node_modules/
 device/dist/
 __pycache__/
 .venv/
+device/dist-pack/
