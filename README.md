@@ -99,9 +99,12 @@ cd device && npm run build       # a `file:` dependency reads dist/
 
 ## Where things are
 
+- The documentation: [surface.ankka.cloud](https://surface.ankka.cloud/), built from `docs/` by
+  ankka's docs tool (`just docs`, `just docs-serve`).
+
 - `specs/001-surface/`: the spec, its tasks and the HTTP contract. The living scenarios are
   `features/surface/surface.feature`, in the words of `GLOSSARY.md`.
-- `docs/decisions.md`: why a surface is held on the server, why it is a library, and what it is
+- `DECISIONS.md`: why a surface is held on the server, why it is a library, and what it is
   not.
 - The first consumer is Trading Pit, in `tradingpit-design`, whose `DESIGN.md` says what asked for
   this.

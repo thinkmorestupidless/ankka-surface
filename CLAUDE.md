@@ -5,7 +5,7 @@ ankka's published SDK (`surface/`, Scala) with a device package beside it (`devi
 The contract both halves build against is `specs/001-surface/contracts/surface-http.md` (spec 002
 extended it with hearing and the focus lane); the living scenarios are
 `features/surface/surface.feature`, in the words of `GLOSSARY.md`; the decisions are
-`docs/decisions.md`. Read the family's `../ankka-brain/conventions.md` before
+`DECISIONS.md`. Read the family's `../ankka-brain/conventions.md` before
 writing code, and ankka's own docs (`../ankka/docs/`, or the `ankka` skills) for the SDK: the
 samples there are compiled and tested against the version in `project/Dependencies.scala`.
 

@@ -42,6 +42,7 @@ class SurfaceHttpSuite extends munit.FunSuite with LogCapturing:
     override def withZone(z: java.time.ZoneId): Clock = this
 
   private def endpoint(interpreter: Interpreter) =
+    // docs:start endpoint
     HttpServer.at("127.0.0.1", 0)(clients =>
       SurfaceEndpoint(
         "/surfaces",
@@ -55,13 +56,16 @@ class SurfaceHttpSuite extends munit.FunSuite with LogCapturing:
         focus = Some(FocusLane(Focuses, FocusRows))
       )
     )
+    // docs:end endpoint
 
   override def beforeAll(): Unit =
     server = endpoint(NewcastleInterpreter)
+    // docs:start register
     testKit = AnkkaTestKit.start(
       Seq(Surfaces.descriptor, Rows.descriptor, Focuses.descriptor, FocusRows.descriptor),
       Seq(server, ProjectionRuntime())
     )
+    // docs:end register
     baseUrl = s"http://127.0.0.1:${server.boundPort.getOrElse(fail("server did not bind"))}"
 
   override def afterAll(): Unit = if testKit != null then testKit.stop()

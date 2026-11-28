@@ -1,0 +1,13 @@
+{
+  "name": "ankka-surface",
+  "version": "0.0.0",
+  "description": "The ankka-surface documentation as a skill — holding what a person last asked for on the server as an ankka entity, declaring its vocabulary, writing its interpreter, serving it over HTTP, and rendering and steering it from any device.",
+  "author": {
+    "name": "thinkmorestupidless",
+    "url": "https://github.com/thinkmorestupidless/ankka-surface"
+  },
+  "homepage": "https://surface.ankka.cloud/",
+  "repository": "https://github.com/thinkmorestupidless/ankka-marketplace",
+  "license": "Apache-2.0",
+  "keywords": ["ankka", "ankka-surface", "surface", "multi-device", "voice", "server-sent-events"]
+}
