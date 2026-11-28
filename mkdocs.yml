@@ -1,0 +1,100 @@
+# The documentation site. The source is docs/, plain Markdown with YAML frontmatter; this file says how
+# MkDocs renders it for people and, under `extra.docs`, what ankka's docs tool needs to know about this
+# repository. Everything machine-facing — llms.txt, llms-full.txt, raw Markdown per page,
+# docs-index.json and the agent skill — is rendered from the same tree by
+# `uv run --project tools/docs docs build`. See docs/contributing/documentation.md.
+site_name: ankka-surface
+site_description: A surface is what a person last asked for, held on the server as an ankka entity, so every device a person has renders the same thing, any of them can steer it, and moving between devices is opening the app.
+site_url: https://surface.ankka.cloud/
+repo_url: https://github.com/thinkmorestupidless/ankka-surface
+repo_name: thinkmorestupidless/ankka-surface
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: target/docs-site
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+theme:
+  name: material
+  icon:
+    logo: material/devices
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+# Deliberately plain, as ankka's pages are: no admonitions, no snippet syntax. A page must read
+# correctly with no renderer at all, because that is how a model most often receives it.
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - pymdownx.highlight:
+      anchor_linenums: false
+  - pymdownx.superfences
+
+extra:
+  generator: false
+  # What ankka's docs tool needs to know about this repository. The tool is ankka's; the rules are on
+  # docs/contributing/documentation.md.
+  docs:
+    facets:
+      halves: [surface, device]
+    skills:
+      source: tools/docs/skill
+      targets:
+        - path: marketplace/plugins/ankka-surface/skills
+    site-links:
+      retired-hosts: []
+      files: [README.md, marketplace/plugins/ankka-surface/.claude-plugin/plugin.json]
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Your first surface: get-started/first-surface.md
+  - Concepts:
+      - How ankka-surface works: concepts/how-it-works.md
+      - The surface and its moves: concepts/the-surface.md
+      - The surface never acts: concepts/the-surface-never-acts.md
+      - Devices: concepts/devices.md
+      - Focus: concepts/focus.md
+  - Build:
+      - Declare a vocabulary: build/declare-a-vocabulary.md
+      - Write an interpreter: build/write-an-interpreter.md
+      - Serve surfaces: build/serve-surfaces.md
+      - Render and steer on a device: build/render-and-steer.md
+      - Hear before you say: build/hear-before-you-say.md
+      - Follow the focus: build/follow-the-focus.md
+  - Reference:
+      - HTTP API: reference/http-api.md
+      - Device package: reference/device-package.md
+      - Scala API: reference/scala-api.md
+      - Limitations: reference/limitations.md
+      - Glossary: reference/glossary.md
+  - Contributing:
+      - Writing documentation: contributing/documentation.md

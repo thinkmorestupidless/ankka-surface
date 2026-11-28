@@ -5,3 +5,5 @@ target/
 .DS_Store
 node_modules/
 device/dist/
+__pycache__/
+.venv/

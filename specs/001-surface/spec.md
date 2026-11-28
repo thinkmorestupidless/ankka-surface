@@ -15,7 +15,7 @@ rows, an endpoint that serves and streams them, the seam an interpreter plugs in
 vocabulary a consumer declares. The device half, in TypeScript with no framework, holds the model a
 renderer reads and the calls a steering device makes.
 
-Why it exists is `../../docs/decisions.md` 0001; the shape of the product that asked for it is
+Why it exists is `../../DECISIONS.md` 0001; the shape of the product that asked for it is
 `tradingpit-design/DESIGN.md`, "The surface".
 
 ## Scenarios
