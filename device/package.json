@@ -4,6 +4,18 @@
   "description": "The device half of an ankka surface: the model a renderer reads and the calls a steering device makes.",
   "type": "module",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thinkmorestupidless/ankka-surface.git",
+    "directory": "device"
+  },
+  "homepage": "https://surface.ankka.cloud/",
+  "keywords": [
+    "ankka",
+    "surface",
+    "multi-device",
+    "server-sent-events"
+  ],
   "engines": {
     "node": ">=24"
   },

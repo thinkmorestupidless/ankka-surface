@@ -33,6 +33,9 @@ cd device && npm run typecheck && npm test # the device package
 just hooks                                 # the commit hooks, once per clone
 ```
 
+A release is a `v*` tag and nothing else publishes: `.github/workflows/release.yml`, explained on
+`docs/contributing/releasing.md`. No file holds the version; never set `version` in the build.
+
 Commit messages are Conventional Commits (`.githooks/commit-msg`); the scope is the spec number for
 spec work, `feat(001): ...`. Pull request bodies follow `.github/pull_request_template.md`.
 
