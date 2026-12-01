@@ -1,0 +1,12 @@
+# Where a page names a release of ankka-surface. Read by ankka's docs tool (docs check, sync, build).
+#
+# release <literal>   a place a page names a release: `{version}` is the release, without its v
+# other <prefix>      a place a page names a version equal to a release of ankka-surface that is
+#                     not one: the version follows the prefix and the check leaves it alone
+#
+# `docs check` refuses any other occurrence of a version equal to one of this repository's release
+# tags, and `docs sync` rewrites every `release` form to the newest tag.
+
+# The two halves, as a consumer depends on them.
+release "ankka-surface" % "{version}"
+release ankka-surface@{version}

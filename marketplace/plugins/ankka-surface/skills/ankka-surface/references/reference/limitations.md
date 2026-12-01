@@ -5,17 +5,17 @@
 Source: https://surface.ankka.cloud/reference/limitations/
 What ankka-surface does not do. Each item says what happens instead.
 
-## No release yet
+## A provisional API
 
-Neither half is published. The Scala module is taken from `~/.ivy2/local` after `publishLocal`, and
-the device package by a `file:` dependency on a built checkout, as
-[Your first surface](../get-started/first-surface.md#take-the-library) does. The API is provisional
-until a second consumer has used it.
+The API is provisional until a second consumer has used it: a release before `1.0` may change a
+type, a route or a wire name, and its release page says what changed.
 
 ## One ankka version
 
 The Scala module is built against ankka `0.16.3`. A service on another ankka version builds the module
-against its own with `sbt -Dankka.version=<version>`.
+against its own, from a checkout of
+[ankka-surface](https://github.com/thinkmorestupidless/ankka-surface), with
+`sbt -Dankka.version=<version> publishLocal`, and takes it from `~/.ivy2/local`.
 
 ## Scala only on the server
 

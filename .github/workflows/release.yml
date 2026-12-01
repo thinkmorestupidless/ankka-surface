@@ -244,6 +244,7 @@ jobs:
           # With credentials persisted, git would use the workflow's own token for every github.com
           # URL and the push below would authenticate as github-actions[bot] and be refused.
           persist-credentials: false
+          fetch-depth: 0   # the check reads the release tags (docs/release-patterns.txt)
       - uses: astral-sh/setup-uv@v10.2.0
         with:
           python-version: "3.12"

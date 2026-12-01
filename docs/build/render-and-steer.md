@@ -14,17 +14,13 @@ A renderer subscribes and draws; a steering device also calls `move` and `say`.
 
 ## Install it
 
-ankka-surface has no release yet. In a checkout of
-[ankka-surface](https://github.com/thinkmorestupidless/ankka-surface), build the package and depend on
-it by path:
+The device package is `ankka-surface` on npm:
 
 ```bash
-cd device && npm ci && npm run build
+npm install ankka-surface@0.1.0
 ```
 
-```json
-{ "dependencies": { "ankka-surface": "file:../ankka-surface/device" } }
-```
+It carries the same version as the Scala module it speaks to.
 
 The package is ESM and TypeScript, has no runtime dependencies, and runs in a browser.
 

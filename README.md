@@ -1,5 +1,12 @@
 # ankka-surface
 
+[![ci](https://github.com/thinkmorestupidless/ankka-surface/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/thinkmorestupidless/ankka-surface/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+| Half | Needs | Latest release |
+|---|---|---|
+| `surface/` | [![java 21+](https://img.shields.io/badge/java-21%2B-007396?logo=openjdk&logoColor=white)](docs/get-started/first-surface.md) | [![maven central](https://img.shields.io/maven-central/v/com.thinkmorestupidless/ankka-surface_3?label=maven%20central&logo=apachemaven&logoColor=white)](https://central.sonatype.com/artifact/com.thinkmorestupidless/ankka-surface_3) |
+| `device/` | [![node 24+](https://img.shields.io/badge/node-24%2B-5FA04E?logo=nodedotjs&logoColor=white)](docs/build/render-and-steer.md) | [![npm](https://img.shields.io/npm/v/ankka-surface?label=npm&logo=npm&logoColor=white)](https://www.npmjs.com/package/ankka-surface) |
+
 A **surface** is the representation of what a person last asked for: a shape, the thing it is
 about, a few modifiers, an act begun and not committed, the last requests, and the devices showing
 it. It is held on the server as an [ankka](https://github.com/thinkmorestupidless/ankka) event
@@ -89,12 +96,19 @@ just hooks               # the commit hooks, once per clone
 ```
 
 Built against ankka `0.16.3` (`V.ankka` in `project/Dependencies.scala`); `sbt -Dankka.version=<v>`
-builds against another. Until there is a release, a consumer on this machine takes it from
-`~/.ivy2/local` at a version it can name:
+builds against another.
+
+## Take it
+
+The two halves are released together, at one version, by a `v*` tag; the badges above name the
+latest.
+
+```scala
+libraryDependencies += "com.thinkmorestupidless" %% "ankka-surface" % "<version>"
+```
 
 ```bash
-sbt 'set ThisBuild / version := "0.1.0-SNAPSHOT"' publishLocal
-cd device && npm run build       # a `file:` dependency reads dist/
+npm install ankka-surface
 ```
 
 ## Where things are

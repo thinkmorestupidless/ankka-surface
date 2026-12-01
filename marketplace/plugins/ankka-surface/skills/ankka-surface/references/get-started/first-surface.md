@@ -10,20 +10,15 @@ Docker, and a service made from ankka's template, as
 
 ## Take the library
 
-ankka-surface has no release yet, so a service on this machine takes it from `~/.ivy2/local`. In a
-checkout of [ankka-surface](https://github.com/thinkmorestupidless/ankka-surface):
-
-```bash
-sbt 'set ThisBuild / version := "0.1.0-SNAPSHOT"' publishLocal
-```
-
-The library is built against ankka `0.16.3`. A service on another ankka version builds the library
-against its own with `sbt -Dankka.version=<version> ...`, because a Scala library and the platform it
-runs on must agree on one ankka. Then, in the service's `build.sbt`:
+The Scala module is on Maven Central. In the service's `build.sbt`:
 
 ```scala
-libraryDependencies += "com.thinkmorestupidless" %% "ankka-surface" % "0.1.0-SNAPSHOT"
+libraryDependencies += "com.thinkmorestupidless" %% "ankka-surface" % "0.1.0"
 ```
+
+The library is built against ankka `0.16.3`, and a Scala library and the platform it runs on must
+agree on one ankka. [Limitations](../reference/limitations.md#one-ankka-version) says what a service
+on another ankka version does.
 
 ## Declare the vocabulary and the interpreter
 
