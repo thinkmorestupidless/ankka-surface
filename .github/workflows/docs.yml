@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the check reads the release tags (docs/release-patterns.txt)
       - uses: astral-sh/setup-uv@v10.2.0
         with:
           python-version: "3.12"
