@@ -7,7 +7,7 @@ related: [contributing/documentation.md, reference/scala-api.md, reference/devic
 
 # Releasing
 
-A release is a tag. Pushing `v0.1.0` to the repository publishes everything a version of
+A release is a tag. Pushing `v1.2.3` to the repository publishes everything a version of
 ankka-surface consists of, and nothing else ever publishes: not a merge, not a commit to `main`.
 The workflow is
 [`.github/workflows/release.yml`](https://github.com/thinkmorestupidless/ankka-surface/blob/main/.github/workflows/release.yml).
@@ -27,13 +27,13 @@ so a version whose Scala half did not reach Maven Central is not on npm either.
 The documentation site is not part of this workflow. `docs.yml` publishes it, and the plugin a
 release publishes is the documentation as it stood at the tag.
 
-A tag with a hyphen, such as `v0.2.0-rc.1`, is a pre-release. It gets the release page, marked as a
+A tag with a hyphen, such as `v1.3.0-rc.1`, is a pre-release. It gets the release page, marked as a
 pre-release, and nothing reaches a registry.
 
 ## The version is the tag
 
 The version comes from git and from nowhere else. sbt-dynver reads the nearest tag: on the commit
-tagged `v0.1.0` the build's version is `0.1.0`, and a commit past it or a tree with a changed file
+tagged `v1.2.3` the build's version is `1.2.3`, and a commit past it or a tree with a changed file
 is a `-SNAPSHOT`. Two rules follow.
 
 - `version` is never set in the build. Setting it overrides the tag without saying so.
@@ -88,10 +88,10 @@ package is published by hand, once, after that tag's `library` job is green. The
 fails until it is done.
 
 ```bash
-git checkout v0.1.0 && cd device
-npm version 0.1.0 --no-git-tag-version && npm ci && npm test && npm run build
+git checkout v1.2.3 && cd device
+npm version 1.2.3 --no-git-tag-version && npm ci && npm test && npm run build
 mkdir -p dist-pack && npm pack --pack-destination dist-pack
-npm publish ./dist-pack/ankka-surface-0.1.0.tgz --access public
+npm publish ./dist-pack/ankka-surface-1.2.3.tgz --access public
 git checkout -- package.json package-lock.json && git switch main
 ```
 
@@ -135,15 +135,15 @@ From `main`, with the pull request that leads to it merged and green:
 
 ```bash
 git switch main && git pull
-git tag v0.1.0
-git push origin v0.1.0
+git tag v1.2.3
+git push origin v1.2.3
 ```
 
 Then check each thing it published:
 
 - the workflow run for the tag, every job green;
 - the release page;
-- `https://repo1.maven.org/maven2/com/thinkmorestupidless/ankka-surface_3/0.1.0/`, which follows the
+- `https://repo1.maven.org/maven2/com/thinkmorestupidless/ankka-surface_3/1.2.3/`, which follows the
   upload by minutes to an hour;
-- `npm view ankka-surface@0.1.0 version`;
+- `npm view ankka-surface version`, which answers the tag's version;
 - the `ankka-surface` entry in ankka-marketplace's manifest, at the version.

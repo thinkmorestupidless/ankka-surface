@@ -72,6 +72,11 @@ extra:
     site-links:
       retired-hosts: []
       files: [README.md, marketplace/plugins/ankka-surface/.claude-plugin/plugin.json]
+    # Where a page names a release of ankka-surface, so `docs sync` moves each to the newest release
+    # tag and the check refuses one written anywhere else.
+    release:
+      patterns: docs/release-patterns.txt
+      tags: "v*"
 
 nav:
   - Home: index.md
